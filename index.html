@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>chamy</title>
+  <style>
+    /* ---------- BASE ---------- */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html,body { height: 100%; }
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #121212;
+      color: #fff;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ---------- SIDEBAR ---------- */
+    .sidebar {
+      width: 200px;
+      background-color: #000;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 12px;
+      box-sizing: border-box;
+      border-right: 1px solid #222;
+    }
+    .sidebar h2 { color: #1db954; font-size: 18px; margin-bottom: 18px; }
+    .sidebar a { color: #b3b3b3; text-decoration: none; margin: 8px 0; font-size: 14px; display: block; }
+    .sidebar a:hover { color: #fff; }
+
+    /* ---------- MAIN ---------- */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      padding: 15px 20px;
+      background-color: #181818;
+      font-size: 20px;
+      font-weight: bold;
+      border-bottom: 1px solid #282828;
+    }
+
+    /* album grid */
+    .album-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 15px;
+      padding: 18px;
+      max-width: 1000px;
+      margin: 16px auto;
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 140px; /* space for fixed player */
+      width: calc(100% - 40px);
+    }
+
+    .album {
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .album img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      object-fit: cover;
+      transition: transform 0.25s ease;
+      display: block;
+    }
+    .album img:hover { transform: scale(1.05); }
+
+    .album-title { font-size: 14px; margin-top: 6px; font-weight: bold; color: #fff; }
+    .album-artist { font-size: 12px; color: #b3b3b3; }
+
+    /* ---------- POPUP ---------- */
+    .popup {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0,0,0,0.85);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      padding: 20px;
+      animation: fadeIn 0.25s ease;
+    }
+    .popup.active { display: flex; }
+
+    .popup-content {
+      background: #181818;
+      padding: 18px;
+      border-radius: 10px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+    }
+    .popup img { width: 180px; border-radius: 8px; margin: 6px auto 10px; display:block; }
+    .popup h3 { font-size: 1.1rem; margin-bottom: 6px; }
+    .popup p, .popup div { font-size: 0.95rem; color: #ddd; margin-bottom: 8px; }
+
+    .close {
+      margin-top: 12px;
+      background: #1db954;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    /* ---------- PLAYER (fixed bottom) ---------- */
+    .player {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: #181818;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      border-top: 1px solid #282828;
+      z-index: 1500;
+      height: 72px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 22px;
+      align-items: center;
+    }
+
+    .controls button {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 8px;
+    }
+
+    #playBtn {
+      background: #1db954;
+      color: #000;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .now-playing {
+      margin-left: 8px;
+      font-size: 14px;
+      color: #b3b3b3;
+      min-width: 200px;
+      text-align: center;
+    }
+
+    @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+
+    /* ---------- Mobile adjustments ---------- */
+    @media (max-width: 900px) {
+      .sidebar { width: 160px; }
+    }
+    @media (max-width: 700px) {
+      .sidebar { display: none; } /* hide sidebar on mobile */
+      .album-grid { width: calc(100% - 30px); margin: 10px; }
+      .now-playing { display: none; } /* keep player compact on mobile */
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <h2>Spotify</h2>
+    <a href="#">Home</a>
+    <a href="#">Search</a>
+    <a href="#">Your Library</a>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header>Welcome, Junggoych</header>
+
+    <div class="album-grid" id="albumGrid">
+      <div class="album" onclick="openPopup('1.jpg','K.','cigs after sex','wow u scanned the qr.. r u sure... r u reaaallyy sure....','song1.mp3')">
+        <img src="1.jpg" alt="Album 1">
+        <div class="album-title">K.</div>
+        <div class="album-artist">cigs after sex</div>
+      </div>
+
+      <div class="album" onclick="openPopup('2.jpg','Luna','the smashing pumpkins','https://tinyurl.com/totallynormaldocslink','song2.mp3')">
+        <img src="2.jpg" alt="Album 2">
+        <div class="album-title">Luna</div>
+        <div class="album-artist">the smashing pumpkins</div>
+      </div>
+
+      <div class="album" onclick="openPopup('3.jpg','tampururut','suyen','https://tinyurl.com/totallynormalforms','song3.mp3')">
+        <img src="3.jpg" alt="Album 3">
+        <div class="album-title">tampururut</div>
+        <div class="album-artist">suyen</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP -->
+  <div class="popup" id="popup">
+    <div class="popup-content">
+      <img id="popupImg" src="" alt="album art">
+      <h3 id="popupTitle"></h3>
+      <p id="popupArtist"></p>
+      <div id="popupMessage"></div>
+      <button class="close" onclick="closePopup()">Close</button>
+    </div>
+  </div>
+
+  <!-- PLAYER (fixed bottom) -->
+  <div class="player">
+    <div class="controls">
+      <button onclick="prevSong()">⏮</button>
+      <button id="playBtn" onclick="togglePlay()">▶</button>
+      <button onclick="nextSong()">⏭</button>	
+    </div>
+    <div class="now-playing" id="nowPlaying">Now Playing: None</div>
+  </div>
+
+  <audio id="audioPlayer" src=""></audio>
+
+  <script>
+    const songs = [
+      { src: "song1.mp3", title: "K.", artist: "cigs after sex" },
+      { src: "song2.mp3", title: "Luna", artist: "the smashing pumpkins" },
+      { src: "song3.mp3", title: "tampururut", artist: "suyen" }
+    ];
+
+    let currentSong = 0;
+    const audioPlayer = document.getElementById("audioPlayer");
+    const nowPlaying = document.getElementById("nowPlaying");
+    const playBtn = document.getElementById("playBtn");
+
+    function loadSong(index) {
+      currentSong = index % songs.length;
+      audioPlayer.src = songs[currentSong].src;
+      nowPlaying.textContent = `Now Playing: ${songs[currentSong].title} — ${songs[currentSong].artist}`;
+    }
+
+    function playAudio() {
+      audioPlayer.play().then(() => {
+        playBtn.textContent = "⏸";
+      }).catch(() => {
+        playBtn.textContent = "⏸";
+      });
+    }
+
+    function pauseAudio() {
+      audioPlayer.pause();
+      playBtn.textContent = "▶";
+    }
+
+    function togglePlay() {
+      if (audioPlayer.paused) playAudio();
+      else pauseAudio();
+    }
+
+    function nextSong() {
+      currentSong = (currentSong + 1) % songs.length;
+      loadSong(currentSong);
+      playAudio();
+    }
+
+    function prevSong() {
+      currentSong = (currentSong - 1 + songs.length) % songs.length;
+      loadSong(currentSong);
+      playAudio();
+    }
+
+    audioPlayer.addEventListener('ended', nextSong);
+
+    if (songs.length > 0) loadSong(0);
+
+    function openPopup(img, title, artist, message, optionalAudioSrc) {
+      document.getElementById("popupImg").src = img || "";
+      document.getElementById("popupTitle").textContent = title || "";
+      document.getElementById("popupArtist").textContent = artist || "";
+
+      if (message && message.startsWith("http")) {
+        document.getElementById("popupMessage").innerHTML = 
+          `<a href="${message}" target="_blank" style="color:#1db954; text-decoration:none;">${message}</a>`;
+      } else {
+        document.getElementById("popupMessage").textContent = message || "";
+      }
+
+      document.getElementById("popup").classList.add('active');
+
+      if (optionalAudioSrc) {
+        audioPlayer.src = optionalAudioSrc;
+        nowPlaying.textContent = `Now Playing: ${title} — ${artist}`;
+        playAudio();
+      }
+    }
+
+    function closePopup() {
+      document.getElementById("popup").classList.remove('active');
+    }
+
+    document.getElementById("popup").addEventListener('click', function(e){
+      if (e.target === this) closePopup();
+    });
+  </script>
+</body>
+</html>
